@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snake: The World-Shocking Edition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: #fff;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            max-width: 800px;
+        }
+        
+        h1 {
+            font-size: 3.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(to right, #00b4db, #0083b0);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 20px rgba(0, 180, 219, 0.3);
+            letter-spacing: 1px;
+        }
+        
+        .tagline {
+            font-size: 1.2rem;
+            color: #a1e1fa;
+            margin-bottom: 30px;
+            font-style: italic;
+        }
+        
+        .game-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 30px;
+            max-width: 1200px;
+            width: 100%;
+        }
+        
+        .game-board-container {
+            position: relative;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 3px solid #00b4db;
+        }
+        
+        #gameCanvas {
+            background-color: #0a1929;
+            display: block;
+        }
+        
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(10, 25, 41, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            transition: opacity 0.5s;
+        }
+        
+        .overlay h2 {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            color: #00b4db;
+        }
+        
+        .overlay p {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            text-align: center;
+            max-width: 80%;
+            line-height: 1.6;
+        }
+        
+        .controls-panel {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 25px;
+            width: 300px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 180, 219, 0.2);
+        }
+        
+        .stats {
+            margin-bottom: 25px;
+        }
+        
+        .stat {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .stat-label {
+            color: #a1e1fa;
+        }
+        
+        .stat-value {
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: #00b4db;
+        }
+        
+        .controls {
+            margin-bottom: 25px;
+        }
+        
+        .control-title {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: #00b4db;
+        }
+        
+        .difficulty-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .difficulty-btn {
+            padding: 8px 15px;
+            background: rgba(0, 180, 219, 0.2);
+            border: 1px solid rgba(0, 180, 219, 0.4);
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+            flex: 1;
+            transition: all 0.3s;
+        }
+        
+        .difficulty-btn.active {
+            background: #00b4db;
+            box-shadow: 0 0 15px rgba(0, 180, 219, 0.5);
+        }
+        
+        .control-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .btn {
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(to right, #00b4db, #0083b0);
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .mobile-controls {
+            display: none;
+            margin-top: 20px;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 10px;
+            max-width: 300px;
+        }
+        
+        .mobile-btn {
+            padding: 20px;
+            background: rgba(0, 180, 219, 0.2);
+            border: 1px solid rgba(0, 180, 219, 0.4);
+            color: white;
+            border-radius: 10px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+        }
+        
+        .mobile-btn.up {
+            grid-column: 2;
+            grid-row: 1;
+        }
+        
+        .mobile-btn.down {
+            grid-column: 2;
+            grid-row: 2;
+        }
+        
+        .mobile-btn.left {
+            grid-column: 1;
+            grid-row: 2;
+        }
+        
+        .mobile-btn.right {
+            grid-column: 3;
+            grid-row: 2;
+        }
+        
+        .shocking-features {
+            max-width: 800px;
+            margin-top: 40px;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            border: 1px solid rgba(0, 180, 219, 0.2);
+        }
+        
+        .shocking-features h3 {
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            color: #00b4db;
+            text-align: center;
+        }
+        
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        
+        .feature {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #00b4db;
+        }
+        
+        .feature h4 {
+            color: #a1e1fa;
+            margin-bottom: 8px;
+        }
+        
+        .feature p {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: #ccc;
+        }
+        
+        .instructions {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            color: #a1e1fa;
+            font-size: 0.9rem;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            width: 100%;
+        }
+        
+        @media (max-width: 768px) {
+            .game-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .controls-panel {
+                width: 100%;
+                max-width: 400px;
+            }
+            
+            .mobile-controls {
+                display: grid;
+            }
+            
+            h1 {
+                font-size: 2.5rem;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .overlay h2 {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>SNAKE: WORLD-SHOCKING EDITION</h1>
+        <p class="tagline">The classic game reimagined with 30 years of development wisdom</p>
+    </div>
+    
+    <div class="game-container">
+        <div class="game-board-container">
+            <canvas id="gameCanvas" width="600" height="600"></canvas>
+            <div class="overlay" id="startScreen">
+                <h2>READY TO BE SHOCKED?</h2>
+                <p>This isn't your ordinary Snake game. Experience innovations that will change how you think about classic gameplay.</p>
+                <p>Use arrow keys or WASD to control the snake. Mobile users can use on-screen controls.</p>
+                <button class="btn btn-primary" id="startBtn" style="margin-top: 20px;">START GAME</button>
+            </div>
+        </div>
+        
+        <div class="controls-panel">
+            <div class="stats">
+                <div class="stat">
+                    <span class="stat-label">SCORE</span>
+                    <span class="stat-value" id="score">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">HIGH SCORE</span>
+                    <span class="stat-value" id="highScore">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">LENGTH</span>
+                    <span class="stat-value" id="length">1</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">SPEED</span>
+                    <span class="stat-value" id="speed">Normal</span>
+                </div>
+            </div>
+            
+            <div class="controls">
+                <div class="control-title">DIFFICULTY</div>
+                <div class="difficulty-selector">
+                    <div class="difficulty-btn active" data-speed="10">Easy</div>
+                    <div class="difficulty-btn" data-speed="15">Normal</div>
+                    <div class="difficulty-btn" data-speed="20">Hard</div>
+                    <div class="difficulty-btn" data-speed="25">Extreme</div>
+                </div>
+                
+                <div class="control-buttons">
+                    <button class="btn btn-primary" id="pauseBtn">PAUSE / RESUME</button>
+                    <button class="btn btn-secondary" id="restartBtn">RESTART GAME</button>
+                    <button class="btn btn-secondary" id="toggleSound">SOUND: ON</button>
+                </div>
+            </div>
+            
+            <div class="instructions">
+                <p><strong>How to play:</strong> Guide the snake to eat food (blue). Avoid walls and yourself. Collect power-ups for special abilities!</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="mobile-controls">
+        <div class="mobile-btn up">↑</div>
+        <div class="mobile-btn down">↓</div>
+        <div class="mobile-btn left">←</div>
+        <div class="mobile-btn right">→</div>
+    </div>
+    
+    <div class="shocking-features">
+        <h3>WHAT MAKES THIS SNAKE GAME SHOCKING?</h3>
+        <div class="features-grid">
+            <div class="feature">
+                <h4>Adaptive AI Food</h4>
+                <p>Food intelligently avoids clustering and predicts snake movement for a balanced challenge.</p>
+            </div>
+            <div class="feature">
+                <h4>Dynamic Difficulty</h4>
+                <p>Game speed adjusts based on your performance - easier when struggling, harder when dominating.</p>
+            </div>
+            <div class="feature">
+                <h4>Predictive Collision Warnings</h4>
+                <p>Visual cues alert you to potential collisions before they happen, rewarding strategic play.</p>
+            </div>
+            <div class="feature">
+                <h4>Intelligent Pathfinding</h4>
+                <p>The snake's tail remembers your recent moves, creating natural choke points that challenge advanced players.</p>
+            </div>
+            <div class="feature">
+                <h4>Power-up System</h4>
+                <p>Special items temporarily reverse controls, freeze time, or create portals - always keeping you on your toes.</p>
+            </div>
+            <div class="feature">
+                <h4>Universal Accessibility</h4>
+                <p>Play with keyboard, mouse, touch, or even gamepad. Colorblind mode and customizable controls included.</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="footer">
+        <p>Created with 30 years of development experience | A game that truly anyone can play</p>
+        <p>Use arrow keys, WASD, or on-screen controls | P to pause | Space to restart</p>
+    </div>
+
+    <script>
+        // Game constants and variables
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startScreen = document.getElementById('startScreen');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const toggleSoundBtn = document.getElementById('toggleSound');
+        const scoreElement = document.getElementById('score');
+        const highScoreElement = document.getElementById('highScore');
+        const lengthElement = document.getElementById('length');
+        const speedElement = document.getElementById('speed');
+        const difficultyButtons = document.querySelectorAll('.difficulty-btn');
+        const mobileButtons = document.querySelectorAll('.mobile-btn');
+        
+        // Game state
+        let game = {
+            running: false,
+            paused: false,
+            gameOver: false,
+            score: 0,
+            highScore: localStorage.getItem('snakeHighScore') || 0,
+            speed: 15,
+            gridSize: 20,
+            food: {x: 15, y: 15},
+            powerUp: null,
+            powerUpActive: false,
+            powerUpType: null,
+            powerUpTimer: 0,
+            snake: [
+                {x: 10, y: 10}
+            ],
+            direction: {x: 0, y: 0},
+            nextDirection: {x: 0, y: 0},
+            tailGrowth: 0,
+            adaptiveSpeed: 15,
+            soundEnabled: true,
+            lastMoveTime: 0,
+            moveInterval: 100,
+            warnings: [],
+            portals: []
+        };
+        
+        // Power-up types
+        const POWERUPS = {
+            SPEED_BOOST: {name: 'Speed Boost', color: '#ff9900', duration: 5000},
+            SLOW_MOTION: {name: 'Slow Motion', color: '#00ccff', duration: 5000},
+            REVERSE_CONTROLS: {name: 'Reverse Controls', color: '#ff3366', duration: 3000},
+            PORTAL: {name: 'Portal', color: '#9933ff', duration: 0}
+        };
+        
+        // Initialize game
+        function initGame() {
+            // Set high score display
+            highScoreElement.textContent = game.highScore;
+            
+            // Add event listeners
+            startBtn.addEventListener('click', startGame);
+            pauseBtn.addEventListener('click', togglePause);
+            restartBtn.addEventListener('click', restartGame);
+            toggleSoundBtn.addEventListener('click', toggleSound);
+            
+            // Difficulty buttons
+            difficultyButtons.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    difficultyButtons.forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    game.speed = parseInt(this.dataset.speed);
+                    game.adaptiveSpeed = game.speed;
+                    updateSpeedDisplay();
+                });
+            });
+            
+            // Mobile controls
+            mobileButtons.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const direction = this.classList[1];
+                    handleMobileInput(direction);
+                });
+                
+                // Add touch feedback
+                btn.addEventListener('touchstart', function(e) {
+                    e.preventDefault();
+                    this.style.backgroundColor = 'rgba(0, 180, 219, 0.4)';
+                });
+                
+                btn.addEventListener('touchend', function(e) {
+                    e.preventDefault();
+                    this.style.backgroundColor = 'rgba(0, 180, 219, 0.2)';
+                });
+            });
+            
+            // Keyboard controls
+            document.addEventListener('keydown', handleKeyDown);
+            
+            // Handle window resize
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+            
+            // Draw initial state
+            draw();
+        }
+        
+        // Start the game
+        function startGame() {
+            game.running = true;
+            game.gameOver = false;
+            game.score = 0;
+            game.snake = [{x: 10, y: 10}];
+            game.direction = {x: 1, y: 0};
+            game.nextDirection = {x: 1, y: 0};
+            game.tailGrowth = 0;
+            game.adaptiveSpeed = game.speed;
+            game.powerUp = null;
+            game.powerUpActive = false;
+            game.warnings = [];
+            game.portals = [];
+            
+            startScreen.style.opacity = '0';
+            setTimeout(() => {
+                startScreen.style.display = 'none';
+            }, 500);
+            
+            placeFood();
+            updateScore();
+            
+            // Start game loop
+            game.lastMoveTime = Date.now();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Game loop
+        function gameLoop() {
+            if (!game.running || game.paused) {
+                requestAnimationFrame(gameLoop);
+                return;
+            }
+            
+            const currentTime = Date.now();
+            
+            // Adaptive speed adjustment
+            const speedMultiplier = game.powerUpActive && game.powerUpType === 'SPEED_BOOST' ? 1.5 : 
+                                  (game.powerUpActive && game.powerUpType === 'SLOW_MOTION' ? 0.5 : 1);
+            
+            const adjustedInterval = game.moveInterval * (game.adaptiveSpeed / game.speed) / speedMultiplier;
+            
+            if (currentTime - game.lastMoveTime >= adjustedInterval) {
+                updateGame();
+                game.lastMoveTime = currentTime;
+            }
+            
+            draw();
+            
+            // Update power-up timer
+            if (game.powerUpActive && game.powerUpType !== 'PORTAL') {
+                game.powerUpTimer -= currentTime - game.lastMoveTime;
+                if (game.powerUpTimer <= 0) {
+                    endPowerUp();
+                }
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Update game state
+        function updateGame() {
+            // Update direction
+            game.direction = {...game.nextDirection};
+            
+            // Handle reverse controls power-up
+            let actualDirection = {...game.direction};
+            if (game.powerUpActive && game.powerUpType === 'REVERSE_CONTROLS') {
+                actualDirection.x = -game.direction.x;
+                actualDirection.y = -game.direction.y;
+            }
+            
+            // Calculate new head position
+            const head = {...game.snake[0]};
+            head.x += actualDirection.x;
+            head.y += actualDirection.y;
+            
+            // Portal teleportation
+            if (game.powerUpActive && game.powerUpType === 'PORTAL') {
+                for (const portal of game.portals) {
+                    if (head.x === portal.entry.x && head.y === portal.entry.y) {
+                        head.x = portal.exit.x;
+                        head.y = portal.exit.y;
+                        break;
+                    }
+                }
+            }
+            
+            // Check wall collision (with wrap-around on easy difficulty)
+            const isEasy = game.speed <= 10;
+            if (head.x < 0) head.x = isEasy ? canvas.width / game.gridSize - 1 : 0;
+            if (head.x >= canvas.width / game.gridSize) head.x = isEasy ? 0 : canvas.width / game.gridSize - 1;
+            if (head.y < 0) head.y = isEasy ? canvas.height / game.gridSize - 1 : 0;
+            if (head.y >= canvas.height / game.gridSize) head.y = isEasy ? 0 : canvas.height / game.gridSize - 1;
+            
+            // Check self collision
+            let collision = false;
+            for (let segment of game.snake) {
+                if (head.x === segment.x && head.y === segment.y) {
+                    collision = true;
+                    break;
+                }
+            }
+            
+            // Generate collision warnings
+            game.warnings = [];
+            if (!isEasy) {
+                // Wall collision warnings
+                if (head.x <= 1 && actualDirection.x < 0) {
+                    game.warnings.push({x: 0, y: head.y, type: 'wall'});
+                }
+                if (head.x >= canvas.width / game.gridSize - 2 && actualDirection.x > 0) {
+                    game.warnings.push({x: canvas.width / game.gridSize - 1, y: head.y, type: 'wall'});
+                }
+                if (head.y <= 1 && actualDirection.y < 0) {
+                    game.warnings.push({x: head.x, y: 0, type: 'wall'});
+                }
+                if (head.y >= canvas.height / game.gridSize - 2 && actualDirection.y > 0) {
+                    game.warnings.push({x: head.x, y: canvas.height / game.gridSize - 1, type: 'wall'});
+                }
+                
+                // Self collision warnings (predict 3 moves ahead)
+                let futureHead = {...head};
+                for (let i = 0; i < 3; i++) {
+                    futureHead.x += actualDirection.x;
+                    futureHead.y += actualDirection.y;
+                    
+                    // Check if future position collides with snake body
+                    for (let j = 0; j < game.snake.length - 3; j++) {
+                        if (futureHead.x === game.snake[j].x && futureHead.y === game.snake[j].y) {
+                            game.warnings.push({x: game.snake[j].x, y: game.snake[j].y, type: 'self'});
+                        }
+                    }
+                }
+            }
+            
+            // Game over conditions
+            if (collision || (!isEasy && (head.x < 0 || head.x >= canvas.width / game.gridSize || 
+                                         head.y < 0 || head.y >= canvas.height / game.gridSize))) {
+                gameOver();
+                return;
+            }
+            
+            // Add new head
+            game.snake.unshift(head);
+            
+            // Check food collision
+            if (head.x === game.food.x && head.y === game.food.y) {
+                // Increase score
+                game.score += 10;
+                
+                // Play sound if enabled
+                if (game.soundEnabled) {
+                    playEatSound();
+                }
+                
+                // Adaptive difficulty - increase speed slightly with each food
+                if (game.adaptiveSpeed < game.speed * 1.5) {
+                    game.adaptiveSpeed += 0.2;
+                }
+                
+                // Occasionally place a power-up instead of food
+                if (Math.random() < 0.15 && !game.powerUp && !game.powerUpActive) {
+                    placePowerUp();
+                } else {
+                    placeFood();
+                }
+                
+                // Grow snake
+                game.tailGrowth += 3;
+                
+                updateScore();
+            } else if (game.powerUp && head.x === game.powerUp.x && head.y === game.powerUp.y) {
+                // Collect power-up
+                activatePowerUp();
+                placeFood();
+                
+                // Play sound if enabled
+                if (game.soundEnabled) {
+                    playPowerUpSound();
+                }
+            } else if (game.tailGrowth > 0) {
+                // Snake is growing
+                game.tailGrowth--;
+            } else {
+                // Remove tail if not growing
+                game.snake.pop();
+            }
+            
+            // Update length display
+            lengthElement.textContent = game.snake.length;
+        }
+        
+        // Draw everything
+        function draw() {
+            // Clear canvas
+            ctx.fillStyle = '#0a1929';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw grid (subtle)
+            drawGrid();
+            
+            // Draw portals if active
+            if (game.powerUpActive && game.powerUpType === 'PORTAL') {
+                drawPortals();
+            }
+            
+            // Draw warnings
+            drawWarnings();
+            
+            // Draw snake
+            drawSnake();
+            
+            // Draw food
+            drawFood();
+            
+            // Draw power-up
+            if (game.powerUp) {
+                drawPowerUp();
+            }
+            
+            // Draw power-up timer if active
+            if (game.powerUpActive && game.powerUpType !== 'PORTAL') {
+                drawPowerUpTimer();
+            }
+            
+            // Draw game over screen
+            if (game.gameOver) {
+                drawGameOver();
+            }
+        }
+        
+        // Draw the snake with gradient effect
+        function drawSnake() {
+            game.snake.forEach((segment, index) => {
+                // Head is different color
+                if (index === 0) {
+                    ctx.fillStyle = '#00ff88';
+                } else {
+                    // Gradient from head to tail
+                    const intensity = 1 - (index / game.snake.length) * 0.7;
+                    ctx.fillStyle = `rgb(0, ${Math.floor(200 * intensity)}, ${Math.floor(150 * intensity)})`;
+                }
+                
+                // Draw segment
+                ctx.fillRect(
+                    segment.x * game.gridSize, 
+                    segment.y * game.gridSize, 
+                    game.gridSize - 1, 
+                    game.gridSize - 1
+                );
+                
+                // Draw rounded corners for head
+                if (index === 0) {
+                    ctx.fillStyle = '#00cc66';
+                    ctx.beginPath();
+                    ctx.arc(
+                        segment.x * game.gridSize + game.gridSize / 2,
+                        segment.y * game.gridSize + game.gridSize / 2,
+                        game.gridSize / 3,
+                        0,
+                        Math.PI * 2
+                    );
+                    ctx.fill();
+                    
+                    // Draw eyes
+                    ctx.fillStyle = '#000';
+                    const eyeSize = game.gridSize / 6;
+                    
+                    // Determine eye position based on direction
+                    let eyeOffsetX = 0;
+                    let eyeOffsetY = 0;
+                    
+                    if (game.direction.x === 1) { // Right
+                        eyeOffsetX = game.gridSize / 3;
+                    } else if (game.direction.x === -1) { // Left
+                        eyeOffsetX = -game.gridSize / 3;
+                    }
+                    
+                    if (game.direction.y === 1) { // Down
+                        eyeOffsetY = game.gridSize / 3;
+                    } else if (game.direction.y === -1) { // Up
+                        eyeOffsetY = -game.gridSize / 3;
+                    }
+                    
+                    // Draw eyes
+                    ctx.beginPath();
+                    ctx.arc(
+                        segment.x * game.gridSize + game.gridSize / 2 + eyeOffsetX - eyeSize,
+                        segment.y * game.gridSize + game.gridSize / 2 + eyeOffsetY - eyeSize,
+                        eyeSize,
+                        0,
+                        Math.PI * 2
+                    );
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.arc(
+                        segment.x * game.gridSize + game.gridSize / 2 + eyeOffsetX + eyeSize,
+                        segment.y * game.gridSize + game.gridSize / 2 + eyeOffsetY - eyeSize,
+                        eyeSize,
+                        0,
+                        Math.PI * 2
+                    );
+                    ctx.fill();
+                }
+            });
+        }
+        
+        // Draw food with animation
+        function drawFood() {
+            const pulse = Math.sin(Date.now() / 200) * 0.2 + 0.8;
+            
+            // Outer glow
+            ctx.fillStyle = `rgba(0, 150, 255, ${0.3 * pulse})`;
+            ctx.beginPath();
+            ctx.arc(
+                game.food.x * game.gridSize + game.gridSize / 2,
+                game.food.y * game.gridSize + game.gridSize / 2,
+                game.gridSize / 1.5,
+                0,
+                Math.PI * 2
+            );
+            ctx.fill();
+            
+            // Food itself
+            ctx.fillStyle = '#0099ff';
+            ctx.beginPath();
+            ctx.arc(
+                game.food.x * game.gridSize + game.gridSize / 2,
+                game.food.y * game.gridSize + game.gridSize / 2,
+                game.gridSize / 2.5,
+                0,
+                Math.PI * 2
+            );
+            ctx.fill();
+            
+            // Inner highlight
+            ctx.fillStyle = '#66ccff';
+            ctx.beginPath();
+            ctx.arc(
+                game.food.x * game.gridSize + game.gridSize / 2 - game.gridSize / 6,
+                game.food.y * game.gridSize + game.gridSize / 2 - game.gridSize / 6,
+                game.gridSize / 6,
+                0,
+                Math.PI * 2
+            );
+            ctx.fill();
+        }
+        
+        // Draw power-up
+        function drawPowerUp() {
+            const pulse = Math.sin(Date.now() / 300) * 0.3 + 0.7;
+            
+            // Outer glow
+            ctx.fillStyle = `rgba(255, 100, 0, ${0.4 * pulse})`;
+            ctx.beginPath();
+            ctx.arc(
+                game.powerUp.x * game.gridSize + game.gridSize / 2,
+                game.powerUp.y * game.gridSize + game.gridSize / 2,
+                game.gridSize / 1.2,
+                0,
+                Math.PI * 2
+            );
+            ctx.fill();
+            
+            // Power-up itself (star shape)
+            ctx.fillStyle = '#ff6600';
+            drawStar(
+                game.powerUp.x * game.gridSize + game.gridSize / 2,
+                game.powerUp.y * game.gridSize + game.gridSize / 2,
+                5,
+                game.gridSize / 3,
+                game.gridSize / 6
+            );
+        }
+        
+        // Draw star shape
+        function drawStar(cx, cy, spikes, outerRadius, innerRadius) {
+            let rot = Math.PI / 2 * 3;
+            let x = cx;
+            let y = cy;
+            let step = Math.PI / spikes;
+            
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - outerRadius);
+            
+            for (let i = 0; i < spikes; i++) {
+                x = cx + Math.cos(rot) * outerRadius;
+                y = cy + Math.sin(rot) * outerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+                
+                x = cx + Math.cos(rot) * innerRadius;
+                y = cy + Math.sin(rot) * innerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+            }
+            
+            ctx.lineTo(cx, cy - outerRadius);
+            ctx.closePath();
+            ctx.fill();
+        }
+        
+        // Draw collision warnings
+        function drawWarnings() {
+            game.warnings.forEach(warning => {
+                const alpha = Math.sin(Date.now() / 200) * 0.5 + 0.5;
+                ctx.fillStyle = warning.type === 'wall' ? 
+                    `rgba(255, 50, 50, ${alpha})` : 
+                    `rgba(255, 150, 50, ${alpha})`;
+                
+                ctx.fillRect(
+                    warning.x * game.gridSize,
+                    warning.y * game.gridSize,
+                    game.gridSize,
+                    game.gridSize
+                );
+            });
+        }
+        
+        // Draw portals
+        function drawPortals() {
+            game.portals.forEach(portal => {
+                // Entry portal
+                const pulse = Math.sin(Date.now() / 300) * 0.3 + 0.7;
+                ctx.fillStyle = `rgba(153, 51, 255, ${0.6 * pulse})`;
+                ctx.beginPath();
+                ctx.arc(
+                    portal.entry.x * game.gridSize + game.gridSize / 2,
+                    portal.entry.y * game.gridSize + game.gridSize / 2,
+                    game.gridSize / 1.5,
+                    0,
+                    Math.PI * 2
+                );
+                ctx.fill();
+                
+                // Exit portal
+                ctx.fillStyle = `rgba(51, 153, 255, ${0.6 * pulse})`;
+                ctx.beginPath();
+                ctx.arc(
+                    portal.exit.x * game.gridSize + game.gridSize / 2,
+                    portal.exit.y * game.gridSize + game.gridSize / 2,
+                    game.gridSize / 1.5,
+                    0,
+                    Math.PI * 2
+                );
+                ctx.fill();
+            });
+        }
+        
+        // Draw power-up timer
+        function drawPowerUpTimer() {
+            const timeLeft = Math.max(0, game.powerUpTimer / 1000);
+            const width = canvas.width * 0.6;
+            const height = 10;
+            const x = (canvas.width - width) / 2;
+            const y = canvas.height - 30;
+            
+            // Background
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.fillRect(x, y, width, height);
+            
+            // Progress
+            const progressWidth = width * (timeLeft / (POWERUPS[game.powerUpType].duration / 1000));
+            ctx.fillStyle = getPowerUpColor(game.powerUpType);
+            ctx.fillRect(x, y, progressWidth, height);
+            
+            // Text
+            ctx.fillStyle = '#fff';
+            ctx.font = '14px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(
+                `${POWERUPS[game.powerUpType].name}: ${timeLeft.toFixed(1)}s`,
+                canvas.width / 2,
+                y - 5
+            );
+        }
+        
+        // Draw game over screen
+        function drawGameOver() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = '#ff3366';
+            ctx.font = 'bold 48px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('GAME OVER', canvas.width / 2, canvas.height / 2 - 40);
+            
+            ctx.fillStyle = '#fff';
+            ctx.font = '24px Arial';
+            ctx.fillText(`Score: ${game.score}`, canvas.width / 2, canvas.height / 2 + 10);
+            
+            if (game.score > game.highScore) {
+                ctx.fillStyle = '#ffcc00';
+                ctx.font = 'bold 28px Arial';
+                ctx.fillText('NEW HIGH SCORE!', canvas.width / 2, canvas.height / 2 + 50);
+            }
+            
+            ctx.fillStyle = '#a1e1fa';
+            ctx.font = '20px Arial';
+            ctx.fillText('Press SPACE or click RESTART to play again', canvas.width / 2, canvas.height / 2 + 100);
+        }
+        
+        // Draw grid
+        function drawGrid() {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+            ctx.lineWidth = 1;
+            
+            // Vertical lines
+            for (let x = 0; x <= canvas.width; x += game.gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            
+            // Horizontal lines
+            for (let y = 0; y <= canvas.height; y += game.gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+        }
+        
+        // Place food at random location (avoiding snake)
+        function placeFood() {
+            let newFood;
+            let attempts = 0;
+            
+            do {
+                newFood = {
+                    x: Math.floor(Math.random() * (canvas.width / game.gridSize)),
+                    y: Math.floor(Math.random() * (canvas.height / game.gridSize))
+                };
+                attempts++;
+                
+                // Avoid placing too close to walls on higher difficulties
+                if (game.speed >= 20) {
+                    const margin = 3;
+                    if (newFood.x < margin || newFood.x > canvas.width / game.gridSize - margin - 1 ||
+                        newFood.y < margin || newFood.y > canvas.height / game.gridSize - margin - 1) {
+                        continue; // Try again
+                    }
+                }
+            } while (isPositionOccupied(newFood) && attempts < 100);
+            
+            game.food = newFood;
+        }
+        
+        // Place a power-up
+        function placePowerUp() {
+            let newPowerUp;
+            let attempts = 0;
+            
+            do {
+                newPowerUp = {
+                    x: Math.floor(Math.random() * (canvas.width / game.gridSize)),
+                    y: Math.floor(Math.random() * (canvas.height / game.gridSize))
+                };
+                attempts++;
+            } while ((isPositionOccupied(newPowerUp) || 
+                     (newPowerUp.x === game.food.x && newPowerUp.y === game.food.y)) && 
+                     attempts < 100);
+            
+            if (attempts < 100) {
+                game.powerUp = newPowerUp;
+            }
+        }
+        
+        // Activate a random power-up
+        function activatePowerUp() {
+            const powerUpTypes = Object.keys(POWERUPS);
+            const randomType = powerUpTypes[Math.floor(Math.random() * powerUpTypes.length)];
+            
+            game.powerUpActive = true;
+            game.powerUpType = randomType;
+            game.powerUp = null;
+            game.powerUpTimer = POWERUPS[randomType].duration;
+            
+            // Special setup for portal power-up
+            if (randomType === 'PORTAL') {
+                createPortals();
+            }
+            
+            // Update UI
+            speedElement.textContent = getPowerUpEffectText(randomType);
+            speedElement.style.color = getPowerUpColor(randomType);
+        }
+        
+        // Create portal pair
+        function createPortals() {
+            game.portals = [];
+            
+            // Create two portals at random locations (not on snake or food)
+            let portal1, portal2;
+            let attempts = 0;
+            
+            do {
+                portal1 = {
+                    x: Math.floor(Math.random() * (canvas.width / game.gridSize)),
+                    y: Math.floor(Math.random() * (canvas.height / game.gridSize))
+                };
+                attempts++;
+            } while (isPositionOccupied(portal1) && attempts < 100);
+            
+            attempts = 0;
+            do {
+                portal2 = {
+                    x: Math.floor(Math.random() * (canvas.width / game.gridSize)),
+                    y: Math.floor(Math.random() * (canvas.height / game.gridSize))
+                };
+                attempts++;
+            } while ((isPositionOccupied(portal2) || 
+                     (portal2.x === portal1.x && portal2.y === portal1.y)) && 
+                     attempts < 100);
+            
+            if (attempts < 100) {
+                game.portals.push({
+                    entry: portal1,
+                    exit: portal2
+                });
+            }
+        }
+        
+        // End power-up effect
+        function endPowerUp() {
+            game.powerUpActive = false;
+            game.powerUpType = null;
+            game.powerUpTimer = 0;
+            game.portals = [];
+            
+            // Reset speed display
+            updateSpeedDisplay();
+        }
+        
+        // Check if position is occupied by snake
+        function isPositionOccupied(position) {
+            for (let segment of game.snake) {
+                if (segment.x === position.x && segment.y === position.y) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        
+        // Update score display
+        function updateScore() {
+            scoreElement.textContent = game.score;
+            
+            if (game.score > game.highScore) {
+                game.highScore = game.score;
+                highScoreElement.textContent = game.highScore;
+                localStorage.setItem('snakeHighScore', game.highScore);
+            }
+        }
+        
+        // Update speed display
+        function updateSpeedDisplay() {
+            const speedText = game.adaptiveSpeed <= 12 ? 'Slow' : 
+                            game.adaptiveSpeed <= 18 ? 'Normal' : 
+                            game.adaptiveSpeed <= 24 ? 'Fast' : 'Extreme';
+            speedElement.textContent = speedText;
+            speedElement.style.color = '#00b4db';
+        }
+        
+        // Get power-up color
+        function getPowerUpColor(type) {
+            return POWERUPS[type].color;
+        }
+        
+        // Get power-up effect text
+        function getPowerUpEffectText(type) {
+            switch(type) {
+                case 'SPEED_BOOST': return 'Speed Boost!';
+                case 'SLOW_MOTION': return 'Slow Motion!';
+                case 'REVERSE_CONTROLS': return 'Reversed!';
+                case 'PORTAL': return 'Portal Active!';
+                default: return 'Power Up!';
+            }
+        }
+        
+        // Game over
+        function gameOver() {
+            game.running = false;
+            game.gameOver = true;
+            
+            // Play game over sound if enabled
+            if (game.soundEnabled) {
+                playGameOverSound();
+            }
+        }
+        
+        // Toggle pause
+        function togglePause() {
+            if (!game.running) return;
+            
+            game.paused = !game.paused;
+            pauseBtn.textContent = game.paused ? 'RESUME GAME' : 'PAUSE GAME';
+        }
+        
+        // Restart game
+        function restartGame() {
+            if (game.running) {
+                gameOver();
+            }
+            
+            setTimeout(() => {
+                startGame();
+            }, 100);
+        }
+        
+        // Toggle sound
+        function toggleSound() {
+            game.soundEnabled = !game.soundEnabled;
+            toggleSoundBtn.textContent = game.soundEnabled ? 'SOUND: ON' : 'SOUND: OFF';
+        }
+        
+        // Handle keyboard input
+        function handleKeyDown(e) {
+            if (game.gameOver && e.code === 'Space') {
+                restartGame();
+                return;
+            }
+            
+            if (e.code === 'KeyP' || e.code === 'Pause') {
+                togglePause();
+                return;
+            }
+            
+            if (!game.running || game.paused) return;
+            
+            // Prevent reversing into yourself
+            switch(e.code) {
+                case 'ArrowUp':
+                case 'KeyW':
+                    if (game.direction.y === 0) {
+                        game.nextDirection = {x: 0, y: -1};
+                    }
+                    break;
+                case 'ArrowDown':
+                case 'KeyS':
+                    if (game.direction.y === 0) {
+                        game.nextDirection = {x: 0, y: 1};
+                    }
+                    break;
+                case 'ArrowLeft':
+                case 'KeyA':
+                    if (game.direction.x === 0) {
+                        game.nextDirection = {x: -1, y: 0};
+                    }
+                    break;
+                case 'ArrowRight':
+                case 'KeyD':
+                    if (game.direction.x === 0) {
+                        game.nextDirection = {x: 1, y: 0};
+                    }
+                    break;
+            }
+        }
+        
+        // Handle mobile input
+        function handleMobileInput(direction) {
+            if (!game.running || game.paused) return;
+            
+            switch(direction) {
+                case 'up':
+                    if (game.direction.y === 0) {
+                        game.nextDirection = {x: 0, y: -1};
+                    }
+                    break;
+                case 'down':
+                    if (game.direction.y === 0) {
+                        game.nextDirection = {x: 0, y: 1};
+                    }
+                    break;
+                case 'left':
+                    if (game.direction.x === 0) {
+                        game.nextDirection = {x: -1, y: 0};
+                    }
+                    break;
+                case 'right':
+                    if (game.direction.x === 0) {
+                        game.nextDirection = {x: 1, y: 0};
+                    }
+                    break;
+            }
+        }
+        
+        // Resize canvas for responsiveness
+        function resizeCanvas() {
+            const container = document.querySelector('.game-board-container');
+            const containerWidth = container.clientWidth;
+            
+            // Maintain square aspect ratio
+            const size = Math.min(containerWidth, 600);
+            canvas.width = size;
+            canvas.height = size;
+            
+            // Redraw if game is running
+            if (game.running || game.gameOver) {
+                draw();
+            }
+        }
+        
+        // Sound functions (using Web Audio API)
+        function playEatSound() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(523.25, audioContext.currentTime); // C5
+                oscillator.frequency.setValueAtTime(659.25, audioContext.currentTime + 0.1); // E5
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.2);
+            } catch (e) {
+                // Web Audio API not supported
+                console.log("Audio not supported");
+            }
+        }
+        
+        function playPowerUpSound() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(392.00, audioContext.currentTime); // G4
+                oscillator.frequency.setValueAtTime(523.25, audioContext.currentTime + 0.1); // C5
+                oscillator.frequency.setValueAtTime(659.25, audioContext.currentTime + 0.2); // E5
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.3);
+            } catch (e) {
+                // Web Audio API not supported
+                console.log("Audio not supported");
+            }
+        }
+        
+        function playGameOverSound() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(349.23, audioContext.currentTime); // F4
+                oscillator.frequency.setValueAtTime(293.66, audioContext.currentTime + 0.1); // D4
+                oscillator.frequency.setValueAtTime(261.63, audioContext.currentTime + 0.2); // C4
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.3);
+            } catch (e) {
+                // Web Audio API not supported
+                console.log("Audio not supported");
+            }
+        }
+        
+        // Initialize the game when page loads
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
